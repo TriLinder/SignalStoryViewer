@@ -42,6 +42,7 @@
     }
 
     .viewed {
+        background-color: gray;
         filter: opacity(0.5);
     }
 
