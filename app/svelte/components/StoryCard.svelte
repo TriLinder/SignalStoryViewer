@@ -1,15 +1,14 @@
 <script lang="ts">
-    import { currentPageStore, storyViewPageStory } from "../stores";
+    import { currentPageStore, storyViewPageStoryIndex } from "../stores";
     import type { Story } from "../types";
     import RelativeDate from "./RelativeDate.svelte";
 
     export let story: Story;
-
-    $: timestampText = new Date(story.timestamp).toLocaleString("cs-CZ", {dateStyle: "medium", timeStyle: "short"});
+    export let storyIndex: number;
 
     function onClick() {
         $currentPageStore = "storyView";
-        $storyViewPageStory = story;
+        $storyViewPageStoryIndex = storyIndex;
     }
 </script>
 

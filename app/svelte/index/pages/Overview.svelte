@@ -1,15 +1,15 @@
 <script lang="ts">
     import { onMount, onDestroy } from "svelte";
+    import { stories } from "../../stores";
     import type { Story } from "../../types";
 
     import StoryCard from "../../components/StoryCard.svelte";
 
-    let stories: Story[] | null = null;
     let loadStoriesIntervalId: number;
 
     async function loadStories() {
         const response = await fetch("/stories");
-        stories = await response.json();
+        $stories = await response.json();
     }
 
     onMount(function() {
@@ -41,12 +41,12 @@
     }
 </style>
 
-{#if stories === null}
+{#if $stories === undefined}
     Loading..
 {:else}
-    <div class="stories">
-        {#each stories as story}
-            <StoryCard {story}/>
+    <div class="stories">  
+        {#each $stories as story, storyIndex}
+            <StoryCard {story} {storyIndex}/>
         {:else}
             <span class="empty-set-symbol">∅</span>
         {/each}
