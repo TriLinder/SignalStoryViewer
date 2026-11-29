@@ -5,7 +5,7 @@ import time
 import os
 
 from .database import Database
-from .config import SIGNAL_CLI_DIRECTORY
+from .config import SIGNAL_CLI_DIRECTORY, TRANSCODE_VIDEOS
 
 class SignalClient:
     def __init__(self, db: Database, phone_number: str) -> None:
@@ -48,12 +48,24 @@ class SignalClient:
                 "name": envelope["sourceName"],
             },
             "media": {
-                "type": envelope["storyMessage"]["fileAttachment"]["contentType"].split("/")[0],
+                "type": envelope["storyMessage"]["fileAttachment"]["contentType"].split("/")[0], # image or video
                 "filename": envelope["storyMessage"]["fileAttachment"]["id"]
             },
             "caption": envelope["storyMessage"]["fileAttachment"]["caption"],
             "viewed": False
         }
+
+        if TRANSCODE_VIDEOS and self.db.data["stories"][story_id]["media"]["type"] == "video":
+            # Transcode the video to a more compatible format, and delete the original file.
+            input_path = os.path.join(SIGNAL_CLI_DIRECTORY, "attachments", self.db.data["stories"][story_id]["media"]["filename"])
+            output_filename = f"transcoded_{story_id}.mp4"
+            output_path = os.path.join(SIGNAL_CLI_DIRECTORY, "attachments", output_filename)
+
+            result = subprocess.run(["ffmpeg", "-i", input_path, "-c:v", "libx264", "-preset", "fast", "-c:a", "aac", "-b:a", "128k", "-y", output_path], capture_output=True, text=True, timeout=3*60)
+            
+            if result.returncode == 0:
+                self.db.data["stories"][story_id]["media"]["filename"] = output_filename
+                os.remove(input_path)
 
         self.db.save_to_disk() #Simply changing the dictionary does not trigger a database re-save on its own
 
